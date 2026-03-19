@@ -1,0 +1,38 @@
+# RSS 订阅源配置
+# 用于 get_nba_news 工具抓取 NBA 新闻
+
+sources:
+  - name: "ESPN NBA News"
+    url: "https://www.espn.com/espn/rss/nba/news"
+    language: "en"
+    priority: 1
+
+  - name: "San Antonio Spurs - KSAT"
+    url: "https://www.ksat.com/arc/outboundfeeds/rss/tags_slug/spurs/?outputType=xml&size=10"
+    language: "en"
+    priority: 2
+
+  - name: "Yahoo Sports NBA"
+    url: "https://sports.yahoo.com/nba/rss/"
+    language: "en"
+    priority: 1
+
+  - name: "SpursTalk"
+    url: "https://www.spurstalk.com/feed/"
+    language: "en"
+    priority: 3
+
+# 抓取配置
+fetch:
+  timeout: 10  # 单个请求超时时间（秒）
+  retry_times: 3  # 失败重试次数
+  retry_delay: 2  # 重试延迟（秒）
+
+# 过滤配置
+filter:
+  max_items_per_source: 50  # 每个源最多抓取条数
+  min_title_length: 10  # 最小标题长度（过滤垃圾内容）
+  exclude_keywords:  # 排除关键词
+    - "advertisement"
+    - "sponsored"
+    - "promo"

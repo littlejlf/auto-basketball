@@ -1,0 +1,24 @@
+# Daily NBA Brief Workflow for OpenClaw
+# TODO: Define the workflow steps
+
+name: Daily NBA Brief
+description: 每日自动获取 NBA 新闻并生成中文资讯文章
+schedule: "0 8 * * *"  # 每天 8:00 执行
+
+steps:
+  - name: fetch_news
+    tool: get_nba_news
+    inputs:
+      target_date: "{{ date }}"
+
+  - name: generate_article
+    prompt: write_daily_article
+    inputs:
+      news_data: "{{ steps.fetch_news.result }}"
+
+  - name: save_article
+    tool: save_article
+    inputs:
+      title: "{{ steps.generate_article.title }}"
+      body_md: "{{ steps.generate_article.body }}"
+      target_date: "{{ date }}"
