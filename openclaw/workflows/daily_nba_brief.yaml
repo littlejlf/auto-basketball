@@ -1,24 +1,110 @@
 # Daily NBA Brief Workflow for OpenClaw
-# TODO: Define the workflow steps
+# 每日自动获取 NBA 新闻并生成中文资讯文章
 
 name: Daily NBA Brief
 description: 每日自动获取 NBA 新闻并生成中文资讯文章
-schedule: "0 8 * * *"  # 每天 8:00 执行
+version: "1.0"
 
+# 定时触发：每天 8:00
+trigger:
+  type: schedule
+  cron: "0 8 * * *"
+
+# 使用的 MCP 工具
+tools:
+  - get_nba_news
+  - save_article
+
+# 工作流步骤
 steps:
+  # Step 1: 获取今日 NBA 新闻
   - name: fetch_news
+    description: 从多个 RSS 源获取今日 NBA 新闻
     tool: get_nba_news
-    inputs:
-      target_date: "{{ date }}"
+    input:
+      target_date: "${DATE}"
+      team: null
+    output:
+      news_count: "$.news_count"
+      news: "$.news"
+      news_sources: "$.news[*].source | unique"
+      raw_file: "$.raw_file"
 
+  # Step 2: 筛选重要新闻
+  - name: select_news
+    description: 由模型筛选 3-5 条最重要新闻
+    prompt: |
+      你是一个体育编辑。请从以下新闻列表中挑选 3-5 条最重要、最值得报道的新闻。
+
+      新闻列表（共 ${steps.fetch_news.news_count} 条）：
+      ${steps.fetch_news.news}
+
+      筛选标准：
+      1. 优先选择重要比赛结果、球员表现、交易动态、季后赛形势
+      2. 忽略垃圾广告和无意义内容
+      3. 优先选择有具体数据和内容的新闻
+
+      请用中文输出选中的新闻，每条包含：
+      - 标题
+      - 摘要
+      - 来源
+
+  # Step 3: 生成中文资讯文章
   - name: generate_article
-    prompt: write_daily_article
-    inputs:
-      news_data: "{{ steps.fetch_news.result }}"
+    description: 根据精选新闻生成中文资讯文章
+    prompt: |
+      请根据以下精选 NBA 新闻，生成一篇中文每日资讯文章。
 
+      精选新闻：
+      ${steps.select_news.selected_news}
+
+      文章要求：
+      1. 标题简洁醒目，包含日期
+      2. 导语概括今日重点（50字以内）
+      3. 正文分条描述（3-5条），每条有小标题
+      4. 结尾有总结段落
+      5. 风格像体育资讯简报
+      6. 不要机械罗列，要有自己的整理归纳
+      7. 只输出 Markdown 正文，不需要 frontmatter
+
+      输出格式：
+      [标题]
+
+      [导语]
+
+      ## 今日重点
+
+      1. [要点1，含小标题]
+      2. [要点2]
+      ...
+
+      ## 总结
+
+      [结尾]
+
+  # Step 4: 保存文章
   - name: save_article
+    description: 将生成的文章保存到本地
     tool: save_article
-    inputs:
-      title: "{{ steps.generate_article.title }}"
-      body_md: "{{ steps.generate_article.body }}"
-      target_date: "{{ date }}"
+    input:
+      title: "${steps.generate_article.title}"
+      body_md: "${steps.generate_article.body}"
+      target_date: "${DATE}"
+      source_count: "${steps.fetch_news.news_count}"
+      news_sources: "${steps.fetch_news.news_sources}"
+      tags:
+        - NBA
+        - 每日资讯
+        - 体育
+
+# 错误处理
+error_handling:
+  on_failure: retry
+  max_retries: 2
+  retry_delay: 60s
+
+# 输出
+output:
+  article_file: "${steps.save_article.file_path}"
+  manifest_file: "${steps.save_article.manifest_path}"
+  status: "draft"

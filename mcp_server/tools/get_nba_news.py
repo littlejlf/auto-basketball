@@ -5,6 +5,7 @@ Tool: get_nba_news
 
 import json
 import logging
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -25,12 +26,11 @@ get_nba_news_tool = Tool(
         "properties": {
             "target_date": {
                 "type": "string",
-                "description": "目标日期，格式 YYYY-MM-DD，默认为当天",
-                default="today"
+                "description": "目标日期，格式 YYYY-MM-DD，默认为当天"
             },
             "team": {
                 "type": "string",
-                "description": "可选，按球队名称过滤新闻",
+                "description": "可选，按球队名称过滤新闻"
             }
         },
         "required": []
@@ -61,8 +61,7 @@ async def call_get_nba_news(arguments: dict[str, Any]) -> str:
 
         # 2. 确定保存路径
         if target_date == "today":
-            from datetime import datetime
-            target_date = datetime.now().strftime("%Y-%m-%d")
+            target_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
         raw_dir = Path("data/raw") / target_date
         raw_dir.mkdir(parents=True, exist_ok=True)
@@ -71,7 +70,7 @@ async def call_get_nba_news(arguments: dict[str, Any]) -> str:
         raw_file = raw_dir / "news.json"
         with open(raw_file, "w", encoding="utf-8") as f:
             json.dump({
-                "fetch_time": datetime.now().isoformat(),
+                "fetch_time": datetime.now(timezone.utc).isoformat(),
                 "target_date": target_date,
                 "team_filter": team,
                 "count": len(news_list),
